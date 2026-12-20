@@ -61,6 +61,9 @@ if (is_pengurus()) {
   <a class="stat <?= $suratPending ? 'attn' : '' ?>" href="<?= e(url('surat', ['status' => 'Diajukan'])) ?>"><span>Surat Menunggu</span><strong><?= $suratPending ?></strong><small>perlu diproses</small></a>
   <a class="stat <?= $aduanBaru ? 'attn' : '' ?>" href="<?= e(url('pengaduan')) ?>"><span>Pengaduan Terbuka</span><strong><?= $aduanBaru ?></strong><small>belum selesai</small></a>
   <a class="stat" href="<?= e(url('tamu')) ?>"><span>Tamu Menginap</span><strong><?= $tamuAktif ?></strong><small>saat ini</small></a>
+  <?php if (can('iuran.view') && (pay_enabled() || jumlah_perlu_verifikasi())): ?>
+  <a class="stat <?= jumlah_perlu_verifikasi() ? 'attn' : '' ?>" href="<?= e(url('bayar', ['status' => 'Menunggu Verifikasi'])) ?>"><span>Pembayaran Online</span><strong><?= jumlah_perlu_verifikasi() ?></strong><small>bukti perlu diverifikasi</small></a>
+  <?php endif; ?>
 </div>
 
 <div class="grid g2">
@@ -105,7 +108,7 @@ if (is_pengurus()) {
     $suratSaya = all('SELECT s.*, w.nama FROM surat s JOIN warga w ON w.id = s.warga_id WHERE s.diajukan_oleh = ? ORDER BY s.id DESC LIMIT 5', [$u['id']]);
     ?>
 <div class="stats">
-  <a class="stat <?= $belum ? 'attn' : '' ?>" href="<?= e(url('iuran')) ?>"><span>Iuran <?= e(periode_label($ym)) ?></span><strong><?= $belum ? 'Belum Lunas' : 'Lunas' ?></strong><small><?= $belum ? e(implode(', ', array_column($belum, 'nama'))) : 'Terima kasih!' ?></small></a>
+  <a class="stat <?= $belum ? 'attn' : '' ?>" href="<?= e(url('iuran')) ?>"><span>Iuran <?= e(periode_label($ym)) ?></span><strong><?= $belum ? 'Belum Lunas' : 'Lunas' ?></strong><small><?= $belum ? e(implode(', ', array_column($belum, 'nama'))) . (pay_enabled() ? ' · bayar online →' : '') : 'Terima kasih!' ?></small></a>
   <a class="stat" href="<?= e(url('surat', ['a' => 'form'])) ?>"><span>Layanan</span><strong>Ajukan Surat</strong><small>Pengantar RT online</small></a>
   <a class="stat" href="<?= e(url('pengaduan', ['a' => 'form'])) ?>"><span>Aspirasi</span><strong>Buat Pengaduan</strong><small>Sampaikan ke pengurus</small></a>
   <?php if (can('kas.view')): ?><a class="stat" href="<?= e(url('kas')) ?>"><span>Saldo Kas RT</span><strong><?= rupiah($saldo) ?></strong><small>Transparansi keuangan</small></a><?php endif; ?>
