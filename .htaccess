@@ -1,0 +1,7 @@
+# Lindungi file non-publik bila seluruh folder proyek berada di dalam document root.
+DirectoryIndex index.php
+<IfModule mod_authz_core.c>
+    <FilesMatch "^(config\.php|config\.sample\.php|.*\.md|.*\.sh|.*\.bat|.*\.txt)$">
+        Require all denied
+    </FilesMatch>
+</IfModule>
