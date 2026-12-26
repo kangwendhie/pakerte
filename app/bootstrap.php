@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 define('APP_ROOT', dirname(__DIR__));
 define('APP_NAME', 'PakRT');
-define('APP_VERSION', '1.0.0');
+define('APP_VERSION', '1.1.0');
 
 $config = [
     'db_path'  => APP_ROOT . '/data/pakerte.sqlite',
@@ -23,6 +23,7 @@ ini_set('display_errors', $config['debug'] ? '1' : '0');
 require __DIR__ . '/helpers.php';
 require __DIR__ . '/auth.php';
 require __DIR__ . '/schema.php';
+require __DIR__ . '/payment.php';
 require __DIR__ . '/views/layout.php';
 
 /** Pemeriksaan kebutuhan server sebelum database disentuh (dipakai juga oleh wizard instalasi). */

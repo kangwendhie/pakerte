@@ -92,6 +92,7 @@ function setting(string $key, string $default = ''): string
 function set_setting(string $key, string $value): void
 {
     q('INSERT INTO settings(key, value) VALUES(?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value', [$key, $value]);
+    setting('__reset'); // agar pembacaan berikutnya dalam request yang sama memakai nilai baru
 }
 
 function rt_label(): string

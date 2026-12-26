@@ -16,6 +16,7 @@ berjalan di shared hosting murah, VPS, maupun komputer/laptop pengurus RT.
 | **Data Warga** | Biodata lengkap (NIK, TTL, agama, pendidikan, pekerjaan, status kawin, gol. darah, status tinggal), pencarian & filter, ekspor CSV (Excel). |
 | **Mutasi Warga** | Pencatatan lahir, pindah datang, pindah keluar, meninggal + rekap per tahun. Status warga & akunnya diperbarui otomatis. |
 | **Iuran Warga** | Jenis iuran bulanan/tahunan, matriks pembayaran per KK per bulan, bayar beberapa bulan sekaligus, pembatalan, daftar & cetak tunggakan. Pembayaran otomatis masuk ke kas. |
+| **Pembayaran Online** | Warga mencentang bulan iuran lalu membayar dari HP. **QRIS/transfer + bukti**: QRIS statis RT otomatis diberi nominal, warga unggah bukti, bendahara verifikasi (tanpa biaya). **Midtrans**: QRIS, e-wallet, virtual account, lunas otomatis via webhook/cek status. Iuran & kas tercatat otomatis, bukti bayar dapat dicetak. |
 | **Kas RT** | Pemasukan/pengeluaran berkategori, saldo berjalan, laporan bulanan/tahunan siap cetak dengan tanda tangan, ekspor CSV. Dapat ditampilkan ke warga (transparansi). |
 | **Surat Pengantar** | Warga mengajukan online → pengurus menyetujui/menolak → nomor surat otomatis (format dapat diatur) → cetak/simpan PDF dengan kop surat. 10 jenis surat. |
 | **Pengaduan** | Warga melapor, pengurus memberi status (Baru/Diproses/Selesai) dan tanggapan. |
@@ -32,6 +33,7 @@ berjalan di shared hosting murah, VPS, maupun komputer/laptop pengurus RT.
 |---|:-:|:-:|:-:|:-:|
 | Data warga, KK, mutasi | ✔ | ✔ | lihat | — |
 | Iuran | ✔ | lihat | ✔ | milik sendiri |
+| Pembayaran online | ✔ (+ kunci Midtrans) | lihat | verifikasi & atur QRIS | bayar milik sendiri |
 | Kas | ✔ | lihat | ✔ | lihat (bila diaktifkan) |
 | Proses surat, pengaduan | ✔ | ✔ | — | ajukan |
 | Pengumuman, agenda, ronda | ✔ | ✔ | lihat | lihat |
@@ -43,6 +45,10 @@ Password di-hash (bcrypt), proteksi CSRF di semua formulir, query database
 memakai prepared statement, output di-escape, cookie sesi `HttpOnly` +
 `SameSite`, pembatasan percobaan login (5× gagal → kunci 15 menit), folder
 `app/` dan `data/` diblokir dari akses web, dan log aktivitas pengguna.
+Webhook pembayaran memeriksa tanda tangan SHA-512 Midtrans, mengonfirmasi ulang
+ke API status, mencocokkan nominal, dan aman terhadap notifikasi ganda. Bukti
+pembayaran disimpan di `data/uploads/` (tidak dapat diakses publik) dan hanya
+dapat dibuka oleh keluarga pemilik serta pengurus.
 
 ## Mulai cepat (komputer sendiri)
 

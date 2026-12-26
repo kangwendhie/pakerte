@@ -12,6 +12,7 @@ function nav_items(): array
         ['tamu', 'Tamu / Pendatang', 'guest', true],
         ['__Keuangan', null, null, true],
         ['iuran', can('iuran.view') ? 'Iuran Warga' : 'Iuran Saya', 'wallet', true],
+        ['bayar', can('iuran.view') ? 'Pembayaran Online' : 'Tagihan Online', 'qr', can('iuran.view') || pay_enabled(), can('iuran.edit') ? jumlah_perlu_verifikasi() : 0],
         ['kas', 'Kas RT', 'cash', can('kas.view')],
         ['__Layanan', null, null, true],
         ['surat', 'Surat Pengantar', 'mail', true],
@@ -53,6 +54,7 @@ function icon(string $name): string
         'logout'   => 'M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9',
         'user'     => 'M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2M12 11a4 4 0 100-8 4 4 0 000 8',
         'menu'     => 'M3 6h18M3 12h18M3 18h18',
+        'qr'       => 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM18 18h3v3h-3zM14 20h2M20 14v2M6 6h1M17 6h1M6 17h1',
     ];
     return '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' . ($paths[$name] ?? '') . '"/></svg>';
 }
@@ -80,11 +82,11 @@ function layout_start(string $title, string $actions = ''): void
     <span><strong><?= e(setting('nama_aplikasi', APP_NAME)) ?></strong><small><?= e(rt_label()) ?></small></span>
   </a>
   <nav>
-  <?php foreach (nav_items() as [$key, $label, $ico]): ?>
+  <?php foreach (nav_items() as $item): [$key, $label, $ico] = $item; $count = (int) ($item[4] ?? 0); ?>
     <?php if (str_starts_with($key, '__')): ?>
       <div class="nav-heading"><?= e(substr($key, 2)) ?></div>
     <?php else: ?>
-      <a href="<?= e(url($key)) ?>" class="<?= $page === $key ? 'active' : '' ?>"><?= icon($ico) ?><span><?= e($label) ?></span></a>
+      <a href="<?= e(url($key)) ?>" class="<?= $page === $key ? 'active' : '' ?>"><?= icon($ico) ?><span><?= e($label) ?></span><?php if ($count): ?><b class="nav-count"><?= $count ?></b><?php endif; ?></a>
     <?php endif; ?>
   <?php endforeach; ?>
   </nav>
@@ -121,10 +123,19 @@ function layout_end(): void
   </main>
   <footer class="footer"><?= e(setting('nama_aplikasi', APP_NAME)) ?> v<?= APP_VERSION ?><?= setting('rt') ? ' · ' . e(rt_label()) : '' ?><?= setting('kelurahan') ? ' · Kel. ' . e(setting('kelurahan')) : '' ?></footer>
 </div>
+<?php foreach (array_unique($GLOBALS['__scripts'] ?? []) as $src): ?>
+<script src="<?= e($src) ?>?v=<?= APP_VERSION ?>"></script>
+<?php endforeach; ?>
 <script src="assets/app.js?v=<?= APP_VERSION ?>"></script>
 </body>
 </html>
 <?php
+}
+
+/** Muat skrip tambahan (mis. pustaka QR) hanya pada halaman yang membutuhkannya. */
+function page_script(string $src): void
+{
+    $GLOBALS['__scripts'][] = $src;
 }
 
 /** Tombol hapus kecil dengan konfirmasi (POST + CSRF). */

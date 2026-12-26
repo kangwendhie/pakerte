@@ -209,6 +209,51 @@ function migrate(PDO $pdo): void
         SQL);
         $pdo->exec('PRAGMA user_version = 1');
     }
+
+    if ($version < 2) {
+        // Pembayaran iuran online: tagihan yang dibuat warga, dibayar lewat
+        // QRIS/transfer (verifikasi bendahara) atau payment gateway Midtrans.
+        $pdo->exec(<<<SQL
+        CREATE TABLE IF NOT EXISTS tagihan_online (
+            id               INTEGER PRIMARY KEY AUTOINCREMENT,
+            kode             TEXT NOT NULL UNIQUE,
+            kk_id            INTEGER NOT NULL REFERENCES kk(id) ON DELETE CASCADE,
+            user_id          INTEGER REFERENCES users(id) ON DELETE SET NULL,
+            metode           TEXT NOT NULL CHECK (metode IN ('manual','midtrans')),
+            subtotal         INTEGER NOT NULL,
+            biaya            INTEGER NOT NULL DEFAULT 0,
+            total            INTEGER NOT NULL,
+            status           TEXT NOT NULL DEFAULT 'Menunggu Pembayaran',
+            redirect_url     TEXT,
+            gateway_ref      TEXT,
+            payment_type     TEXT,
+            bukti_file       TEXT,
+            bukti_mime       TEXT,
+            dibayar_via      TEXT,
+            catatan_warga    TEXT,
+            catatan_pengurus TEXT,
+            kas_id           INTEGER REFERENCES kas(id) ON DELETE SET NULL,
+            expires_at       TEXT,
+            paid_at          TEXT,
+            diverifikasi_oleh INTEGER REFERENCES users(id) ON DELETE SET NULL,
+            created_at       TEXT NOT NULL,
+            updated_at       TEXT
+        );
+        CREATE INDEX IF NOT EXISTS idx_tagihan_status ON tagihan_online(status);
+        CREATE INDEX IF NOT EXISTS idx_tagihan_kk ON tagihan_online(kk_id);
+
+        CREATE TABLE IF NOT EXISTS tagihan_item (
+            id             INTEGER PRIMARY KEY AUTOINCREMENT,
+            tagihan_id     INTEGER NOT NULL REFERENCES tagihan_online(id) ON DELETE CASCADE,
+            jenis_iuran_id INTEGER NOT NULL REFERENCES jenis_iuran(id) ON DELETE CASCADE,
+            periode        TEXT NOT NULL,
+            jumlah         INTEGER NOT NULL,
+            UNIQUE (tagihan_id, jenis_iuran_id, periode)
+        );
+        CREATE INDEX IF NOT EXISTS idx_tagihan_item_periode ON tagihan_item(jenis_iuran_id, periode);
+        SQL);
+        $pdo->exec('PRAGMA user_version = 2');
+    }
 }
 
 function is_installed(): bool

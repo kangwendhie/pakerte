@@ -150,11 +150,68 @@ Urutan yang disarankan:
 Jika memakai data contoh dan ingin mulai dari nol: hapus file
 `data/pakerte.sqlite` (beserta `pakerte.sqlite-wal` dan `pakerte.sqlite-shm` bila ada), lalu buka aplikasi lagi — wizard instalasi akan muncul kembali.
 
+## F2. Pembayaran iuran online (opsional)
+
+Buka **Pembayaran Online → Pengaturan**. Ada dua cara yang bisa dipakai
+sendiri-sendiri atau bersamaan; warga memilih saat membayar.
+
+### Cara 1 — QRIS / transfer dengan bukti (gratis, tanpa daftar apa pun)
+
+Cocok bila RT sudah punya QRIS (mis. dari BRI/BNI/Mandiri, DANA Bisnis,
+GoPay Merchant, dsb.) atau rekening kas.
+
+1. Bendahara masuk → **Pembayaran Online → Pengaturan**.
+2. **Unggah gambar QRIS** (foto/tangkapan layar stiker QRIS yang jelas). Kode
+   QRIS dibaca otomatis; bila berhasil, muncul nama merchant dan tanda ✓.
+   Dengan begitu setiap tagihan menampilkan QR yang **sudah berisi nominal**.
+3. (Opsional) isi info rekening/e-wallet, lalu centang **Aktifkan** → **Simpan**.
+
+Alurnya: warga membuka **Iuran Saya**, mencentang bulan, memilih *QRIS /
+Transfer*, memindai QR, lalu mengunggah bukti. Bendahara mendapat penanda di
+menu **Pembayaran Online**, mencocokkan dengan mutasi rekening/riwayat QRIS,
+lalu menekan **Terima** (iuran lunas & kas bertambah otomatis) atau **Tolak**
+dengan alasan.
+
+### Cara 2 — Midtrans (otomatis lunas, ada biaya per transaksi)
+
+1. Daftar di [midtrans.com](https://midtrans.com) (perorangan atau badan
+   usaha) dan selesaikan verifikasi untuk mode *production*. Mode *sandbox*
+   bisa langsung dipakai untuk uji coba.
+2. Di Dashboard Midtrans → **Settings → Access Keys**, salin **Server Key**.
+3. Admin (Ketua RT) masuk → **Pembayaran Online → Pengaturan** → isi server key,
+   pilih mode, centang **Aktifkan Midtrans** → **Simpan** → **Uji Koneksi**.
+   Server key juga bisa ditulis di `config.php` (`midtrans_server_key`) agar
+   tidak tersimpan di database.
+4. Di Dashboard Midtrans → **Settings → Payment → Notification URL**, isi
+   alamat yang tertera di halaman pengaturan, contoh
+   `https://rt05.domainanda.com/webhook.php`.
+5. (Opsional) isi biaya layanan yang dibebankan ke warga, mis. `0,7` % untuk QRIS.
+
+> Notifikasi otomatis hanya bisa diterima bila aplikasi dapat diakses lewat
+> **domain HTTPS publik** (hosting/VPS). Bila PakRT dijalankan di komputer
+> sendiri, pembayaran tetap tercatat saat warga kembali dari halaman Midtrans
+> atau saat tombol **Cek Status Pembayaran** ditekan.
+
+Uji coba sandbox: buat tagihan sebagai warga, lalu bayar memakai
+[simulator Midtrans](https://simulator.sandbox.midtrans.com). Pastikan status
+berubah menjadi **Lunas** dan transaksi muncul di **Kas RT**.
+
+**Catatan:**
+
+- Bulan yang sedang dibayar online ditandai ⏳ di matriks iuran dan tidak bisa
+  dipilih warga lagi sampai tagihannya lunas, ditolak, dibatalkan, atau lewat batas waktu.
+- Bila bulan yang sama terlanjur dibayar tunai dan online, sistem tetap
+  mencatat uang yang masuk ke kas lalu memberi catatan *kelebihan bayar* pada tagihan.
+- Refund dari Midtrans tidak membatalkan iuran secara otomatis; tagihan diberi
+  catatan agar bendahara membatalkan pembayaran terkait di menu Iuran.
+
 ## G. Cadangan & pembaruan
 
 **Cadangan:** menu **Cadangan Data → Unduh Cadangan Sekarang**. Lakukan minimal
 sebulan sekali dan simpan di Google Drive/flashdisk. Pemulihan dilakukan dari
 menu yang sama (data lama otomatis disalin ke folder `data/` sebelum ditimpa).
+File bukti pembayaran dan gambar QRIS tidak termasuk di file cadangan database;
+bila memakai pembayaran online, salin juga folder `data/uploads/` secara berkala.
 
 **Memperbarui ke versi baru:**
 
@@ -174,4 +231,7 @@ menu yang sama (data lama otomatis disalin ke folder `data/` sebelum ditimpa).
 | "Terlalu banyak percobaan gagal" | Tunggu 15 menit, atau atur ulang password dengan perintah di atas (sekaligus membuka kunci). |
 | "Sesi formulir kedaluwarsa" | Halaman terlalu lama dibuka. Muat ulang halaman lalu kirim lagi. |
 | Jam/tanggal tidak sesuai (WITA/WIT) | Salin `config.sample.php` menjadi `config.php`, ubah `timezone` ke `Asia/Makassar` atau `Asia/Jayapura`. |
+| QRIS tidak terbaca saat diunggah | Gunakan tangkapan layar QRIS asli dari aplikasi bank/e-wallet (bukan foto miring/buram). Gambar tetap tersimpan; warga hanya perlu mengetik nominal sendiri. |
+| Pembayaran Midtrans tidak berubah jadi Lunas | Periksa Notification URL di Dashboard Midtrans dan pastikan situs ber-HTTPS. Tekan **Cek Status Pembayaran** pada tagihan untuk menyinkronkan manual. |
+| "Server key Midtrans ditolak" | Server key sandbox (`SB-Mid-server-…`) hanya untuk mode Sandbox; server key production untuk mode Production. |
 | File CSV berantakan di Excel | Buka Excel → Data → From Text/CSV, pilih pemisah titik koma (`;`). |

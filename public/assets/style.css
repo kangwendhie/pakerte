@@ -272,3 +272,47 @@ legend { font-size: .85rem; color: var(--muted); padding: 0 6px; }
   .has-sidebar .main { margin: 0; }
   .card { box-shadow: none; border: 0; }
 }
+
+/* ---------- pembayaran online ---------- */
+.nav-count { margin-left: auto; background: #e9c46a; color: #3b2a00; border-radius: 999px; font-size: .72rem; padding: 0 7px; line-height: 1.6; }
+.month.pending { background: var(--blue-soft); border-color: #c5d7ef; cursor: default; }
+.month.pending small { color: var(--blue); }
+label.month.pending { cursor: pointer; }
+.cell.pending { background: var(--blue-soft); color: var(--blue); font-size: .8rem; }
+a.cell.pending:hover { text-decoration: none; }
+.pay-bar { position: sticky; bottom: 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 14px 20px; border-color: var(--primary); box-shadow: 0 6px 24px rgba(16, 40, 32, .14); z-index: 5; }
+.pay-sum { display: flex; flex-direction: column; min-width: 150px; }
+.pay-sum strong { font-size: 1.4rem; font-variant-numeric: tabular-nums; }
+.pay-methods { display: flex; flex-wrap: wrap; gap: 8px; flex: 1; }
+.pay-method { flex-direction: row; align-items: flex-start; gap: 8px; border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; margin: 0; cursor: pointer; flex: 1 1 200px; }
+.pay-method input { width: auto; min-height: 0; margin-top: 3px; }
+.pay-method span { display: flex; flex-direction: column; }
+.pay-method small { color: var(--muted); font-weight: 400; }
+.pay-method:has(input:checked) { border-color: var(--primary); background: var(--primary-soft); }
+.pay-bar .btn { padding: 11px 22px; }
+.pay-bar .btn:disabled { opacity: .5; cursor: not-allowed; }
+.qr { width: 100%; max-width: 280px; margin: 4px auto 8px; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 6px; }
+.qr svg { display: block; width: 100%; height: auto; }
+.qr-img { display: block; max-width: 280px; width: 100%; margin: 4px auto 8px; border-radius: 12px; border: 1px solid var(--line); }
+.qr-sm { max-width: 140px; margin: 0; }
+.qris-current { display: flex; gap: 14px; align-items: flex-start; margin-bottom: 12px; }
+.rekening { background: #fafcfb; border: 1px dashed var(--line); border-radius: 8px; padding: 10px 12px; margin: 10px 0; font-size: .92rem; }
+.steps { padding-left: 20px; margin: 10px 0 16px; }
+.steps li { margin-bottom: 4px; }
+.bukti { display: block; max-width: 100%; max-height: 420px; border-radius: 8px; border: 1px solid var(--line); margin: 8px 0 12px; }
+.pay-done { text-align: center; padding: 30px 20px; }
+.big-check { width: 64px; height: 64px; margin: 0 auto 10px; border-radius: 50%; background: var(--primary); color: #fff; font-size: 2rem; line-height: 64px; font-weight: 700; }
+.total-amount { font-size: 1.1rem; color: var(--text); }
+.small-strong { font-size: 1rem !important; }
+.break { word-break: break-all; }
+.mt { margin-top: 12px; }
+@media (max-width: 640px) {
+  .pay-bar { bottom: 0; margin: 0 -16px; border-radius: 12px 12px 0 0; padding: 12px 16px; gap: 10px; }
+  .pay-sum { flex-direction: row; align-items: baseline; gap: 8px; width: 100%; }
+  .pay-sum strong { font-size: 1.2rem; }
+  .pay-sum small { margin-left: auto; }
+  .pay-method { flex: 1 1 0; padding: 6px 10px; }
+  .pay-method small { display: none; }
+  .pay-bar .btn { width: 100%; padding: 10px; }
+  .pay-col { order: -1; }
+}

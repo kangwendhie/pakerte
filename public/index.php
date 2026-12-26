@@ -12,7 +12,7 @@ start_session();
 $pages = [
     'setup', 'login', 'logout', 'dashboard', 'profil',
     'kk', 'warga', 'mutasi', 'tamu',
-    'iuran', 'kas',
+    'iuran', 'bayar', 'kas',
     'surat', 'pengaduan',
     'pengumuman', 'kegiatan', 'ronda', 'inventaris',
     'users', 'pengaturan', 'log', 'backup',

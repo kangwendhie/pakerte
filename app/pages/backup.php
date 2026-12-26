@@ -68,6 +68,7 @@ layout_start('Cadangan Data');
   <div class="card">
     <h2>Unduh Cadangan</h2>
     <p>Seluruh data aplikasi tersimpan dalam satu file database (<?= number_format($size / 1024, 0, ',', '.') ?> KB). Unduh secara berkala dan simpan di tempat aman (Google Drive, flashdisk, dll.).</p>
+    <?php if (is_dir(dirname($GLOBALS['config']['db_path']) . '/uploads')): ?><p class="muted small">Bukti pembayaran online &amp; gambar QRIS tersimpan terpisah di folder <code>data/uploads/</code>; salin folder tersebut bila ingin mencadangkannya.</p><?php endif; ?>
     <?= post_button(url('backup', ['a' => 'download']), 'Unduh Cadangan Sekarang', 'btn btn-primary') ?>
   </div>
   <form method="post" action="<?= e(url('backup', ['a' => 'restore'])) ?>" enctype="multipart/form-data" class="card form" data-confirm="Pulihkan database dari file ini? Semua data saat ini akan diganti.">

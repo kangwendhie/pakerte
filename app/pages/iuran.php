@@ -44,7 +44,7 @@ if ($action === 'jenis_save' && is_post()) {
 if ($action === 'jenis_delete' && is_post()) {
     require_perm('iuran.edit');
     verify_csrf();
-    if ((int) val('SELECT COUNT(*) FROM pembayaran_iuran WHERE jenis_iuran_id = ?', [$id])) {
+    if ((int) val('SELECT COUNT(*) FROM pembayaran_iuran WHERE jenis_iuran_id = ?', [$id]) || (int) val('SELECT COUNT(*) FROM tagihan_item WHERE jenis_iuran_id = ?', [$id])) {
         flash('error', 'Jenis iuran sudah memiliki pembayaran. Nonaktifkan saja.');
     } else {
         q('DELETE FROM jenis_iuran WHERE id = ?', [$id]);
@@ -164,6 +164,7 @@ if ($action === 'bayar') {
         }
     }
     $pre = query('periode');
+    $proses = $kkId ? periode_dalam_proses($kkId) : [];
     layout_start('Catat Pembayaran Iuran', '<a class="btn" href="' . e(url('iuran', ['jenis' => $jenis['id'] ?? 0, 'tahun' => $tahun])) . '">← Kembali</a>');
     if (!$jenis) {
         echo '<div class="alert alert-info">Belum ada jenis iuran aktif. <a href="' . e(url('iuran', ['a' => 'jenis'])) . '">Tambahkan jenis iuran</a>.</div>';
@@ -190,6 +191,8 @@ if ($action === 'bayar') {
           <span><?= e($lbl) ?></span><small><?= rupiah($paid[$p]['jumlah']) ?></small>
           <?= post_button(url('iuran', ['a' => 'hapus', 'id' => $paid[$p]['id']]), 'Batalkan', 'link-danger', 'Batalkan pembayaran ' . $lbl . '? Kas akan disesuaikan.') ?>
         </div>
+      <?php elseif (isset($proses[$jenis['id'] . '|' . $p])): ?>
+        <label class="month pending" title="Sedang dibayar online: <?= e($proses[$jenis['id'] . '|' . $p]) ?>"><input type="checkbox" name="periode[]" value="<?= e($p) ?>"><span><?= e($lbl) ?></span><small>Online ⏳</small></label>
       <?php else: ?>
         <label class="month"><input type="checkbox" name="periode[]" value="<?= e($p) ?>" <?= $p === $pre ? 'checked' : '' ?>><span><?= e($lbl) ?></span><small>Belum</small></label>
       <?php endif; ?>
@@ -270,17 +273,28 @@ if ($action === 'tunggakan') {
 if (!can('iuran.view')) {
     $kkId = (int) ($u['kk_id'] ?? 0);
     $jenisAktif = all('SELECT * FROM jenis_iuran WHERE aktif = 1 ORDER BY nama');
-    layout_start('Iuran Saya ' . $tahun);
+    $online = pay_enabled() && $kkId;
+    $actions = $online ? '<a class="btn" href="' . e(url('bayar')) . '">Riwayat Tagihan Online</a>' : '';
+    layout_start('Iuran Saya ' . $tahun, $actions);
     if (!$kkId) {
         echo '<div class="card empty"><p>Akun Anda belum terhubung dengan Kartu Keluarga. Hubungi pengurus RT.</p></div>';
         layout_end();
         exit;
     }
+    $proses = periode_dalam_proses($kkId);
+    $aktif = all("SELECT * FROM tagihan_online WHERE kk_id = ? AND status IN ('Menunggu Pembayaran','Menunggu Verifikasi') ORDER BY id DESC", [$kkId]);
+    foreach ($aktif as $t) {
+        echo '<div class="alert alert-info">Tagihan <a href="' . e(url('bayar', ['a' => 'detail', 'id' => $t['id']])) . '"><strong>' . e($t['kode']) . '</strong></a> (' . rupiah($t['total']) . ') — '
+            . e($t['status']) . '. ' . ($t['status'] === 'Menunggu Pembayaran' ? '<a href="' . e(url('bayar', ['a' => 'detail', 'id' => $t['id']])) . '">Lanjutkan pembayaran →</a>' : 'Bendahara sedang memeriksa bukti Anda.') . '</div>';
+    }
     echo '<form class="filters" method="get"><input type="hidden" name="p" value="iuran"><select name="tahun" onchange="this.form.submit()">';
-    for ($y = (int) date('Y'); $y >= (int) date('Y') - 4; $y--) {
+    for ($y = (int) date('Y') + 1; $y >= (int) date('Y') - 4; $y--) {
         echo '<option' . ($y === $tahun ? ' selected' : '') . '>' . $y . '</option>';
     }
     echo '</select></form>';
+    if ($online) {
+        echo '<form method="post" action="' . e(url('bayar', ['a' => 'buat', 'tahun' => $tahun])) . '" data-pay-form>' . csrf_field();
+    }
     foreach ($jenisAktif as $j) {
         $paid = [];
         foreach (all('SELECT * FROM pembayaran_iuran WHERE kk_id = ? AND jenis_iuran_id = ?', [$kkId, $j['id']]) as $p) {
@@ -288,12 +302,40 @@ if (!can('iuran.view')) {
         }
         echo '<div class="card"><h2>' . e($j['nama']) . ' <small class="muted">' . rupiah($j['nominal']) . ' / ' . ($j['periode'] === 'Tahunan' ? 'tahun' : 'bulan') . '</small></h2><div class="months">';
         foreach (periode_list($j, $tahun) as $p => $lbl) {
-            $ok = isset($paid[$p]);
-            echo '<div class="month ' . ($ok ? 'paid' : '') . '"><span>' . e($lbl) . '</span><small>' . ($ok ? 'Lunas ' . e(date('d/m', strtotime($paid[$p]['tanggal_bayar']))) : 'Belum') . '</small></div>';
+            $key = $j['id'] . '|' . $p;
+            if (isset($paid[$p])) {
+                echo '<div class="month paid"><span>' . e($lbl) . '</span><small>Lunas ' . e(date('d/m', strtotime($paid[$p]['tanggal_bayar']))) . '</small></div>';
+            } elseif (isset($proses[$key])) {
+                echo '<div class="month pending" title="' . e($proses[$key]) . '"><span>' . e($lbl) . '</span><small>Diproses</small></div>';
+            } elseif ($online && (int) $j['nominal'] > 0) {
+                echo '<label class="month"><input type="checkbox" name="item[]" value="' . e($key) . '" data-nominal="' . (int) $j['nominal'] . '"><span>' . e($lbl) . '</span><small>Belum</small></label>';
+            } else {
+                echo '<div class="month"><span>' . e($lbl) . '</span><small>Belum</small></div>';
+            }
         }
         echo '</div></div>';
     }
-    echo '<p class="muted small">Pembayaran dilakukan kepada bendahara RT. Status akan diperbarui setelah bendahara mencatat pembayaran Anda.</p>';
+    if ($online) {
+        $metode = [];
+        if (pay_manual_on()) {
+            $metode['manual'] = ['QRIS / Transfer', 'Bayar ke QRIS RT lalu unggah bukti · tanpa biaya'];
+        }
+        if (pay_midtrans_on()) {
+            $fee = trim(setting('pay_biaya_tetap', '0') . setting('pay_biaya_persen', '0'), '0.,') !== '';
+            $metode['midtrans'] = ['Bayar Otomatis', 'QRIS, e-wallet, virtual account · langsung lunas' . ($fee ? ' · ada biaya layanan' : '')];
+        }
+        echo '<div class="card pay-bar"><div class="pay-sum"><span class="muted">Total dipilih</span><strong data-pay-total>Rp 0</strong><small class="muted" data-pay-count>Centang bulan yang ingin dibayar</small></div>';
+        echo '<div class="pay-methods">';
+        $first = true;
+        foreach ($metode as $k => [$judul, $ket]) {
+            echo '<label class="pay-method"><input type="radio" name="metode" value="' . e($k) . '"' . ($first ? ' checked' : '') . '><span><strong>' . e($judul) . '</strong><small>' . e($ket) . '</small></span></label>';
+            $first = false;
+        }
+        echo '</div><button class="btn btn-primary" data-pay-submit disabled>Bayar Sekarang</button></div></form>';
+        echo '<p class="muted small">Iuran juga tetap dapat dibayar tunai kepada bendahara RT.</p>';
+    } else {
+        echo '<p class="muted small">Pembayaran dilakukan kepada bendahara RT. Status akan diperbarui setelah bendahara mencatat pembayaran Anda.</p>';
+    }
     layout_end();
     exit;
 }
@@ -301,7 +343,7 @@ if (!can('iuran.view')) {
 // ------------------------------------------------------------ matriks pengurus
 $jenisList = all('SELECT * FROM jenis_iuran ORDER BY aktif DESC, nama');
 $jenis = one('SELECT * FROM jenis_iuran WHERE id = ?', [qint('jenis')]) ?? ($jenisList[0] ?? null);
-$actions = '<a class="btn" href="' . e(url('iuran', ['a' => 'tunggakan', 'tahun' => $tahun])) . '">Tunggakan</a>';
+$actions = '<a class="btn" href="' . e(url('iuran', ['a' => 'tunggakan', 'tahun' => $tahun])) . '">Tunggakan</a> <a class="btn" href="' . e(url('bayar')) . '">Pembayaran Online' . (can('iuran.edit') && jumlah_perlu_verifikasi() ? ' (' . jumlah_perlu_verifikasi() . ')' : '') . '</a>';
 if (can('iuran.edit')) {
     $actions .= ' <a class="btn" href="' . e(url('iuran', ['a' => 'jenis'])) . '">Jenis Iuran</a> <a class="btn btn-primary" href="' . e(url('iuran', ['a' => 'bayar', 'jenis' => $jenis['id'] ?? 0, 'tahun' => $tahun])) . '">+ Catat Pembayaran</a>';
 }
@@ -314,8 +356,13 @@ if (!$jenis) {
 $kks = kk_aktif();
 $periodes = periode_list($jenis, $tahun);
 $paid = [];
-foreach (all('SELECT kk_id, periode, jumlah, tanggal_bayar FROM pembayaran_iuran WHERE jenis_iuran_id = ? AND substr(periode,1,4) = ?', [$jenis['id'], (string) $tahun]) as $p) {
+foreach (all('SELECT kk_id, periode, jumlah, tanggal_bayar, metode FROM pembayaran_iuran WHERE jenis_iuran_id = ? AND substr(periode,1,4) = ?', [$jenis['id'], (string) $tahun]) as $p) {
     $paid[$p['kk_id']][$p['periode']] = $p;
+}
+$proses = [];
+foreach (all("SELECT t.kk_id, i.periode, t.kode, t.status FROM tagihan_item i JOIN tagihan_online t ON t.id = i.tagihan_id
+    WHERE i.jenis_iuran_id = ? AND substr(i.periode,1,4) = ? AND t.status IN ('Menunggu Pembayaran','Menunggu Verifikasi')", [$jenis['id'], (string) $tahun]) as $p) {
+    $proses[$p['kk_id']][$p['periode']] = $p;
 }
 $totalTahun = (int) val('SELECT COALESCE(SUM(jumlah),0) FROM pembayaran_iuran WHERE jenis_iuran_id = ? AND substr(periode,1,4) = ?', [$jenis['id'], (string) $tahun]);
 $curPeriode = $jenis['periode'] === 'Tahunan' ? (string) $tahun : date('Y-m');
@@ -343,7 +390,9 @@ $lunasNow = count(array_filter($kks, fn($k) => isset($paid[$k['id']][$curPeriode
         <?php foreach ($periodes as $p => $lbl): $pp = $paid[$k['id']][$p] ?? null; $sum += $pp['jumlah'] ?? 0; ?>
           <td class="center">
             <?php if ($pp): ?>
-              <span class="cell paid" title="<?= e(rupiah($pp['jumlah']) . ' · ' . tgl($pp['tanggal_bayar'])) ?>">✓</span>
+              <span class="cell paid" title="<?= e(rupiah($pp['jumlah']) . ' · ' . tgl($pp['tanggal_bayar']) . ($pp['metode'] ? ' · ' . $pp['metode'] : '')) ?>">✓</span>
+            <?php elseif ($pr = $proses[$k['id']][$p] ?? null): ?>
+              <a class="cell pending" title="<?= e('Online ' . $pr['kode'] . ': ' . $pr['status']) ?>" href="<?= e(url('bayar', ['status' => $pr['status']])) ?>">⏳</a>
             <?php elseif (can('iuran.edit')): ?>
               <a class="cell todo" title="Catat pembayaran <?= e($lbl) ?>" href="<?= e(url('iuran', ['a' => 'bayar', 'kk_id' => $k['id'], 'jenis' => $jenis['id'], 'tahun' => $tahun, 'periode' => $p])) ?>">·</a>
             <?php else: ?><span class="cell todo">·</span><?php endif; ?>
@@ -355,7 +404,7 @@ $lunasNow = count(array_filter($kks, fn($k) => isset($paid[$k['id']][$curPeriode
     <?php if (!$kks): ?><tr><td colspan="<?= count($periodes) + 2 ?>" class="muted center">Belum ada KK berpenghuni.</td></tr><?php endif; ?>
     </tbody>
   </table></div>
-  <p class="muted small">✓ = lunas · klik titik untuk mencatat pembayaran.</p>
+  <p class="muted small">✓ = lunas · ⏳ = sedang dibayar online · klik titik untuk mencatat pembayaran.</p>
 </div>
 <?php
 layout_end();
